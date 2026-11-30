@@ -397,12 +397,6 @@ fn validate_xts_args(data_unit_size: u64, data_len: usize) -> Result<(), SymCryp
     if !(XTS_DATA_UNIT_MIN..=XTS_DATA_UNIT_MAX).contains(&data_unit_size) {
         return Err(SymCryptError::InvalidArgument);
     }
-    // SP 800-38E requires each data unit to be a multiple of the AES block size.
-    // SymCrypt's XTS encrypt/decrypt functions return VOID and only debug-assert
-    // alignment, so this check has to live in the wrapper.
-    if data_unit_size % (symcrypt_sys::SYMCRYPT_AES_BLOCK_SIZE as u64) != 0 {
-        return Err(SymCryptError::InvalidArgument);
-    }
     if data_len == 0 {
         return Err(SymCryptError::WrongDataSize);
     }
@@ -461,6 +455,22 @@ mod test {
         assert_eq!(buffer, expected_ciphertext);
 
         xts.decrypt_in_place(512, 0xff, &mut buffer).unwrap();
+        assert_eq!(buffer, plaintext);
+    }
+
+    #[test]
+    fn test_xts_aes_17_byte_unit_ciphertext_stealing() {
+        // 17-byte vector from SymCrypt's unittest/kat_xts.dat.
+        let key = hex::decode("fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0")
+            .unwrap();
+        let plaintext = hex::decode("000102030405060708090a0b0c0d0e0f10").unwrap();
+        let expected = hex::decode("6c1625db4671522d3d7599601de7ca09ed").unwrap();
+        let xts = XtsAesKey::new(&key).unwrap();
+        let mut buffer = plaintext.clone();
+
+        xts.encrypt_in_place(17, 0x123456789a, &mut buffer).unwrap();
+        assert_eq!(buffer, expected);
+        xts.decrypt_in_place(17, 0x123456789a, &mut buffer).unwrap();
         assert_eq!(buffer, plaintext);
     }
 
@@ -566,16 +576,16 @@ mod test {
     }
 
     #[test]
-    fn test_xts_aes_data_unit_size_not_block_aligned() {
+    fn test_xts_aes_incomplete_non_block_aligned_data_unit() {
         let key = hex::decode(KEY_HEX).unwrap();
         let xts = XtsAesKey::new(&key).unwrap();
         let mut buffer = [0u8; 64];
 
         let r = xts.encrypt_in_place(17, 0, &mut buffer);
-        assert_eq!(r.unwrap_err(), SymCryptError::InvalidArgument);
+        assert_eq!(r.unwrap_err(), SymCryptError::WrongDataSize);
 
         let r = xts.encrypt_in_place(24, 0, &mut buffer);
-        assert_eq!(r.unwrap_err(), SymCryptError::InvalidArgument);
+        assert_eq!(r.unwrap_err(), SymCryptError::WrongDataSize);
     }
 
     #[test]
