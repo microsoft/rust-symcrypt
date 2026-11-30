@@ -65,7 +65,7 @@ pub fn sp800_108_counter_mode(
     output_key_size: usize,
 ) -> Result<Vec<u8>, SymCryptError> {
     symcrypt_init();
-    if output_key_size > (u32::MAX / 8) as usize {
+    if output_key_size == 0 || output_key_size > (u32::MAX / 8) as usize {
         return Err(SymCryptError::InvalidArgument);
     }
     let mut result = vec![0u8; output_key_size];
@@ -101,6 +101,14 @@ mod test {
                 Err(SymCryptError::InvalidArgument)
             );
         }
+    }
+
+    #[test]
+    fn test_sp800_108_zero_output_size() {
+        assert_eq!(
+            sp800_108_counter_mode(HmacAlgorithm::HmacSha256, b"key", &[], &[], 0),
+            Err(SymCryptError::InvalidArgument)
+        );
     }
 
     #[test]
