@@ -65,6 +65,9 @@ pub fn sp800_108_counter_mode(
     output_key_size: usize,
 ) -> Result<Vec<u8>, SymCryptError> {
     symcrypt_init();
+    if output_key_size == 0 || output_key_size > (u32::MAX / 8) as usize {
+        return Err(SymCryptError::InvalidArgument);
+    }
     let mut result = vec![0u8; output_key_size];
     unsafe {
         // UNSAFE: FFI calls
@@ -89,6 +92,24 @@ pub fn sp800_108_counter_mode(
 mod test {
     use super::*;
     use hex;
+
+    #[test]
+    fn test_sp800_108_output_size_too_large() {
+        for size in [usize::MAX, 1 << 29] {
+            assert_eq!(
+                sp800_108_counter_mode(HmacAlgorithm::HmacSha256, b"key", &[], &[], size),
+                Err(SymCryptError::InvalidArgument)
+            );
+        }
+    }
+
+    #[test]
+    fn test_sp800_108_zero_output_size() {
+        assert_eq!(
+            sp800_108_counter_mode(HmacAlgorithm::HmacSha256, b"key", &[], &[], 0),
+            Err(SymCryptError::InvalidArgument)
+        );
+    }
 
     #[test]
     fn test_sp800_108_hmac_sha256_kat() {

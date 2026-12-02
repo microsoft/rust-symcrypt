@@ -42,6 +42,8 @@ use crate::errors::SymCryptError;
 use crate::hmac::HmacAlgorithm;
 use symcrypt_sys;
 
+const HKDF_MAX_OUTPUT_BLOCKS: usize = 255;
+
 /// `hkdf()` derives a key using the HKDF algorithm and returns a `Vec<u8>`, or a [`SymCryptError`] if the operation fails.
 ///
 /// `hmac_algorithm` is an [`HmacAlgorithm`] that represents the HMAC algorithm to use.
@@ -54,7 +56,8 @@ use symcrypt_sys;
 /// `info` is a `&[u8]` that represents an optional application-specific context that customizes the derived key. If you do not
 /// wish to use a salt, you can pass an empty slice.
 ///
-/// `output_key_size` is a `usize` that represents the desired length of the derived key in bytes, the `Vec<u8>` returned will be of this length.
+/// `output_key_size` is the desired key length in bytes, at most 255 times the selected HMAC's output size.
+/// Checking this bound before allocating the output prevents a capacity-overflow panic for lengths such as `usize::MAX`.
 pub fn hkdf(
     hmac_algorithm: HmacAlgorithm,
     key_material: &[u8],
@@ -62,6 +65,9 @@ pub fn hkdf(
     info: &[u8],
     output_key_size: usize,
 ) -> Result<Vec<u8>, SymCryptError> {
+    if output_key_size > HKDF_MAX_OUTPUT_BLOCKS * hmac_algorithm.get_result_size() {
+        return Err(SymCryptError::WrongDataSize);
+    }
     let mut hmac_res = vec![0u8; output_key_size];
     unsafe {
         // UNSAFE: FFI calls
@@ -86,6 +92,30 @@ pub fn hkdf(
 mod test {
     use super::*;
     use hex;
+
+    #[test]
+    fn test_hkdf_output_size_limits() {
+        for (algorithm, max_len) in [
+            (HmacAlgorithm::HmacSha256, 255 * 32),
+            (HmacAlgorithm::HmacSha384, 255 * 48),
+            (HmacAlgorithm::HmacSha512, 255 * 64),
+            #[cfg(feature = "sha1")]
+            (HmacAlgorithm::HmacSha1, 255 * 20),
+            #[cfg(feature = "md5")]
+            (HmacAlgorithm::HmacMd5, 255 * 16),
+        ] {
+            assert_eq!(
+                hkdf(algorithm, b"key", &[], &[], max_len).unwrap().len(),
+                max_len
+            );
+            for size in [max_len + 1, usize::MAX] {
+                assert_eq!(
+                    hkdf(algorithm, b"key", &[], &[], size),
+                    Err(SymCryptError::WrongDataSize)
+                );
+            }
+        }
+    }
 
     #[test]
     fn test_hkdf_256() {
