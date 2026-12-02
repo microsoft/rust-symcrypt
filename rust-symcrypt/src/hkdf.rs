@@ -42,6 +42,8 @@ use crate::errors::SymCryptError;
 use crate::hmac::HmacAlgorithm;
 use symcrypt_sys;
 
+const HKDF_MAX_OUTPUT_BLOCKS: usize = 255;
+
 /// `hkdf()` derives a key using the HKDF algorithm and returns a `Vec<u8>`, or a [`SymCryptError`] if the operation fails.
 ///
 /// `hmac_algorithm` is an [`HmacAlgorithm`] that represents the HMAC algorithm to use.
@@ -63,7 +65,7 @@ pub fn hkdf(
     info: &[u8],
     output_key_size: usize,
 ) -> Result<Vec<u8>, SymCryptError> {
-    if output_key_size > 255 * hmac_algorithm.get_result_size() {
+    if output_key_size > HKDF_MAX_OUTPUT_BLOCKS * hmac_algorithm.get_result_size() {
         return Err(SymCryptError::WrongDataSize);
     }
     let mut hmac_res = vec![0u8; output_key_size];
