@@ -1,0 +1,59 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: macos-latest
+    name: aarch64-apple-darwin
+    env:
+      CARGO_BUILD_TARGET: aarch64-apple-darwin
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        submodules: true
+
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+    - name: Build SymCrypt v103.13.0
+      shell: bash
+      run: |
+        SYMCRYPT_DIR="${{ runner.temp }}/symcrypt"
+        LIB_DIR="$SYMCRYPT_DIR/build/module/generic"
+        mkdir -p "$SYMCRYPT_DIR"
+        git -C "$SYMCRYPT_DIR" init
+        git -C "$SYMCRYPT_DIR" fetch --depth 1 https://github.com/microsoft/SymCrypt.git 286762b7730e2b780678f5ab11fef2b1bad639e0
+        git -C "$SYMCRYPT_DIR" checkout FETCH_HEAD
+        cmake -S "$SYMCRYPT_DIR" -B "$SYMCRYPT_DIR/build" \
+          -DCMAKE_BUILD_TYPE=Release -DSYMCRYPT_FIPS_BUILD=OFF -DSYMCRYPT_UNIT_TESTS=OFF \
+          -DCMAKE_C_FLAGS="-Wno-unused-command-line-argument" \
+          -DCMAKE_ASM_FLAGS="-Wno-unused-command-line-argument"
+        cmake --build "$SYMCRYPT_DIR/build" --target symcrypt_generic_posix -j "$(sysctl -n hw.ncpu)"
+        install_name_tool -id "$LIB_DIR/libsymcrypt.103.dylib" "$LIB_DIR/libsymcrypt.103.13.0.dylib"
+        codesign --force -s - "$LIB_DIR/libsymcrypt.103.13.0.dylib"
+        echo "SYMCRYPT_LIB_PATH=$LIB_DIR" >> "$GITHUB_ENV"
+
+    - name: Install target
+      run: rustup target add aarch64-apple-darwin
+
+    - name: Debug build
+      run: cargo build --locked --verbose --target aarch64-apple-darwin
+
+    - name: Release build
+      run: cargo build --release --locked --verbose --target aarch64-apple-darwin
+
+    - name: Run tests (Debug)
+      run: cargo test --locked --verbose --all-features --target aarch64-apple-darwin
+
+    - name: Run tests (Release)
+      run: cargo test --release --locked --verbose --all-features --target aarch64-apple-darwin

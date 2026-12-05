@@ -14,6 +14,7 @@ To view a detailed list of changes please see the [releases page](https://github
 | Windows user mode     | AMD64, ARM64 |
 | Ubuntu                | AMD64, ARM64 |
 | Azure Linux 3         | AMD64, ARM64 |
+| macOS                 | ARM64        |
 
 ---
 
@@ -108,6 +109,10 @@ For Ubuntu, you can install SymCrypt via package manager by connecting to PMC ( 
 For more info on connecting to PMC please see: [Connecting to PMC](https://learn.microsoft.com/en-us/linux/packages)
 
 If you want to try connecting with another flavour of Linux, or for more info please see `INSTALL.md`
+
+### macOS (Apple Silicon):
+
+Links dynamically against `libsymcrypt.dylib` (requires SymCrypt `v103.13.0+`; non-FIPS, for local dev/testing). Discovers Homebrew prefixes automatically, or set `SYMCRYPT_LIB_PATH`. See [`INSTALL.md`](INSTALL.md#macos-installation).
 
 ---
 
