@@ -1,6 +1,6 @@
 # Detailed Build and Install
 
-The `symcrypt` crate dynamically links against the native SymCrypt library on Windows and Linux.
+The `symcrypt` crate dynamically links against the native SymCrypt library on Windows, Linux, and macOS.
 The native library must be available both while building the Rust application and when running it.
 
 Version 0.6.0 requires
@@ -123,6 +123,46 @@ export LD_LIBRARY_PATH="/path/to/SymCrypt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PAT
 For deployed applications, install the library in a standard system location, configure it through
 `ldconfig`, or set an appropriate `rpath`.
 
+## macOS installation
+
+Apple Silicon (`aarch64-apple-darwin`) requires
+[SymCrypt v103.13.0+](https://github.com/microsoft/SymCrypt/releases/tag/v103.13.0) for Darwin
+module support. Prebuilt macOS archives are not yet published.
+
+> **Non-FIPS:** macOS builds use `-DSYMCRYPT_FIPS_BUILD=OFF` (no FIPS integrity check or startup
+> self-tests). Not FIPS 140 validated; for local development and testing only.
+
+### Homebrew
+
+If installed via a Homebrew formula (e.g. an internal tap) with an absolute install name,
+`symcrypt-sys` automatically checks `$HOMEBREW_PREFIX` and `/opt/homebrew` (`opt/symcrypt/lib`,
+`lib`) when `SYMCRYPT_LIB_PATH` is unset.
+
+### Build from source
+
+Requires Xcode Command Line Tools, `cmake`, and `python3`:
+
+```bash
+git clone --branch v103.13.0 --depth 1 https://github.com/microsoft/SymCrypt.git /tmp/SymCrypt
+cmake -S /tmp/SymCrypt -B /tmp/SymCrypt/build \
+  -DCMAKE_BUILD_TYPE=Release -DSYMCRYPT_FIPS_BUILD=OFF -DSYMCRYPT_UNIT_TESTS=OFF \
+  -DCMAKE_C_FLAGS="-Wno-unused-command-line-argument" \
+  -DCMAKE_ASM_FLAGS="-Wno-unused-command-line-argument"
+cmake --build /tmp/SymCrypt/build --target symcrypt_generic_posix -j "$(sysctl -n hw.ncpu)"
+
+LIB_DIR="$HOME/.local/lib/symcrypt"
+mkdir -p "$LIB_DIR"
+cp -a /tmp/SymCrypt/build/module/generic/libsymcrypt*.dylib "$LIB_DIR/"
+install_name_tool -id "$LIB_DIR/libsymcrypt.103.dylib" "$LIB_DIR/libsymcrypt.103.13.0.dylib"
+codesign --force -s - "$LIB_DIR/libsymcrypt.103.13.0.dylib"
+
+export SYMCRYPT_LIB_PATH="$LIB_DIR"
+```
+
+Rewriting the install name avoids `DYLD_LIBRARY_PATH` (stripped by macOS SIP across system shells).
+If keeping the default `@rpath/libsymcrypt.103.dylib` install name, pass `-C link-arg=-Wl,-rpath,<dir>`
+via both `RUSTFLAGS` and `RUSTDOCFLAGS`.
+
 ## Target-specific environment variables
 
 `SYMCRYPT_LIB_PATH` also accepts a target-prefixed form, which takes precedence over the unprefixed
@@ -133,5 +173,6 @@ Examples:
 - `X86_64_UNKNOWN_LINUX_GNU_SYMCRYPT_LIB_PATH`
 - `AARCH64_UNKNOWN_LINUX_GNU_SYMCRYPT_LIB_PATH`
 - `X86_64_PC_WINDOWS_MSVC_SYMCRYPT_LIB_PATH`
+- `AARCH64_APPLE_DARWIN_SYMCRYPT_LIB_PATH`
 
 This is useful when cross-compiling or when a host builds for multiple targets.
