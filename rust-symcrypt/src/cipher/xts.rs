@@ -54,7 +54,7 @@
 //! ```
 
 use crate::errors::SymCryptError;
-use crate::symcrypt_init_ex;
+use crate::symcrypt_init;
 use core::ffi::c_void;
 use std::marker::PhantomPinned;
 use std::mem;
@@ -123,7 +123,7 @@ impl XtsAesKey {
     /// XTS-AES-128, XTS-AES-192, or XTS-AES-256 respectively). The two halves must be
     /// unequal; if they are equal, [`SymCryptError::FipsFailure`] is returned.
     pub fn new(key: &[u8]) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         let mut expanded_key = XtsAesInnerKey::new();
         unsafe {
             // SAFETY: FFI call.

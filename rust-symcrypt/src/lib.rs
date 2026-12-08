@@ -15,13 +15,8 @@ pub mod mlkem;
 pub mod rsa;
 pub mod sp800_108;
 
-/// Checks that the loaded native SymCrypt library supports this crate. Crypto operations call
-/// this automatically; applications may also call it at startup. The version check runs once.
-///
-/// # Panics
-/// Panics if the loaded library rejects the required API version. A library missing an imported
-/// symbol can be rejected by the OS loader before this function runs.
-pub fn symcrypt_init_ex() {
+// Check the native module version once, before using any crypto API.
+fn symcrypt_init() {
     static INIT: OnceLock<symcrypt_sys::SYMCRYPT_ERROR> = OnceLock::new();
     require_module_version(
         &INIT,
@@ -44,7 +39,7 @@ fn require_module_version(init: &OnceLock<symcrypt_sys::SYMCRYPT_ERROR>, api: u3
 /// is never expected to fail, but failure (due to OS dependencies) will crash the application.
 /// There is no recoverable failure mode.
 pub fn symcrypt_random(buff: &mut [u8]) {
-    symcrypt_init_ex();
+    symcrypt_init();
     unsafe {
         // SAFETY: FFI call
         symcrypt_sys::SymCryptRandom(buff.as_mut_ptr(), buff.len() as symcrypt_sys::SIZE_T);

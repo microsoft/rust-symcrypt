@@ -11,7 +11,7 @@
 //! # Ok::<(), symcrypt::errors::SymCryptError>(())
 //! ```
 use crate::errors::{check_status, SymCryptError};
-use crate::symcrypt_init_ex;
+use crate::symcrypt_init;
 use std::ptr::NonNull;
 use symcrypt_sys as sys;
 use sys::{
@@ -47,7 +47,7 @@ pub struct MlDsaKey {
 
 impl MlDsaKey {
     fn allocate(params: MlDsaParams) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         // SAFETY: SymCrypt is initialized and `params` is a supported parameter set.
         let inner = unsafe { sys::SymCryptMlDsakeyAllocate(params.native()) };
         Ok(Self {

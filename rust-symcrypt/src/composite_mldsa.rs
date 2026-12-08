@@ -13,7 +13,7 @@
 //! # Ok::<(), symcrypt::errors::SymCryptError>(())
 //! ```
 use crate::errors::{check_status, SymCryptError};
-use crate::symcrypt_init_ex;
+use crate::symcrypt_init;
 use std::ptr::NonNull;
 use symcrypt_sys as sys;
 use sys::{
@@ -59,7 +59,7 @@ pub struct CompositeMlDsaKey {
 
 impl CompositeMlDsaKey {
     fn allocate(params: CompositeMlDsaParams) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         // SAFETY: SymCrypt is initialized and `params` is one of its four supported combinations.
         let inner = unsafe { sys::SymCryptCompositeMlDsakeyAllocate(params.native()) };
         Ok(Self {

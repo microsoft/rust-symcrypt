@@ -4,8 +4,8 @@ This crate provides friendly and idiomatic Rust wrappers over [SymCrypt](https:/
 This crate has a dependency on `symcrypt-sys`, which utilizes `bindgen` to create Rust/C FFI bindings.
 
 **This source tree requires native SymCrypt 103.13.0 or a newer minor release of API 103.**
-Crypto operations call `symcrypt_init_ex()` automatically. You can also call it at startup. If the
-loaded library rejects the required version, initialization panics with an upgrade message.
+The first crypto operation checks the loaded library's version. If the library rejects the
+required version, initialization panics with an upgrade message.
 A library missing required exports can fail in the OS loader before Rust can issue that message.
 
 To view a detailed list of changes please see the [releases page](https://github.com/microsoft/rust-symcrypt/releases/).

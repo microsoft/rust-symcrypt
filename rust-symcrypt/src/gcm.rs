@@ -63,7 +63,7 @@
 //!
 use crate::cipher::{convert_cipher, BlockCipherType};
 use crate::errors::SymCryptError;
-use crate::symcrypt_init_ex;
+use crate::symcrypt_init;
 use core::ffi::c_void;
 use std::marker::PhantomPinned;
 use std::mem;
@@ -141,7 +141,7 @@ impl GcmExpandedKey {
     ///
     /// The only accepted Cipher for GCM is [`BlockCipherType::AesBlock`]
     pub fn new(key: &[u8], cipher: BlockCipherType) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         let mut expanded_key = GcmInnerKey::new(); // Get expanded_key that is already Pin<Box<T>>'d
 
         // Use as_mut() to get a Pin<&mut GcmInnerKey> and then call get_inner_mut to get *mut
@@ -175,7 +175,7 @@ impl GcmExpandedKey {
         buffer: &mut [u8],
         tag: &mut [u8],
     ) {
-        symcrypt_init_ex();
+        symcrypt_init();
         unsafe {
             // SAFETY: FFI calls
             symcrypt_sys::SymCryptGcmEncrypt(
@@ -212,7 +212,7 @@ impl GcmExpandedKey {
         buffer: &mut [u8],
         tag: &[u8],
     ) -> Result<(), SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         unsafe {
             // SAFETY: FFI calls
             match symcrypt_sys::SymCryptGcmDecrypt(
@@ -284,7 +284,7 @@ pub fn validate_gcm_parameters(
     data: &[u8],
     tag: &[u8],
 ) -> Result<(), SymCryptError> {
-    symcrypt_init_ex();
+    symcrypt_init();
     unsafe {
         // SAFETY: FFI calls
         match symcrypt_sys::SymCryptGcmValidateParameters(

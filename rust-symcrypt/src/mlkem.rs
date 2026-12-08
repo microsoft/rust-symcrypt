@@ -37,7 +37,7 @@
 //! );
 //! ```
 use crate::errors::SymCryptError;
-use crate::symcrypt_init_ex;
+use crate::symcrypt_init;
 use std::ffi::c_void;
 use std::fmt;
 
@@ -75,7 +75,7 @@ impl MlKemParams {
 
     /// Returns the ciphertext size in bytes.
     pub fn ciphertext_len(&self) -> usize {
-        symcrypt_init_ex();
+        symcrypt_init();
         let mut size: symcrypt_sys::SIZE_T = 0;
         unsafe {
             // SAFETY: FFI call. `size` is a valid out-param for the duration of the call.
@@ -91,7 +91,7 @@ impl MlKemParams {
 
     /// Returns the key blob size for `format`.
     fn key_format_len(&self, format: MlKemKeyFormat) -> usize {
-        symcrypt_init_ex();
+        symcrypt_init();
         let mut size: symcrypt_sys::SIZE_T = 0;
         unsafe {
             // SAFETY: FFI call. `size` is a valid out-param for the duration of the call.
@@ -353,7 +353,7 @@ impl MlKemKey {
     }
 
     fn allocate(params: MlKemParams) -> Result<InnerMlKemKey, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         unsafe {
             // SAFETY: FFI call. Wrapped immediately so the allocation is freed on any early return.
             let inner_key = InnerMlKemKey(symcrypt_sys::SymCryptMlKemkeyAllocate(

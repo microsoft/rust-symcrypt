@@ -66,7 +66,7 @@
 //! ```
 //!
 use crate::errors::SymCryptError;
-use crate::{symcrypt_init_ex, NumberFormat};
+use crate::{symcrypt_init, NumberFormat};
 use std::ptr;
 
 pub mod oaep;
@@ -165,7 +165,7 @@ impl RsaKey {
         pub_exp: Option<&[u8]>,
         rsa_key_usage: RsaKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         let flags = rsa_key_usage.to_symcrypt_flag();
 
         // Can return MemoryAllocationError
@@ -219,7 +219,7 @@ impl RsaKey {
         q: &[u8],
         rsa_key_usage: RsaKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         let n_bits_mod = (modulus_buffer.len() as symcrypt_sys::SIZE_T) * 8; // Convert the size from bytes to bits. Caller must remove leading 0 if set.
 
         // Can return MemoryAllocationError
@@ -269,7 +269,7 @@ impl RsaKey {
         pub_exp: &[u8],
         rsa_key_usage: RsaKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init_ex();
+        symcrypt_init();
         let n_bits_mod = (modulus_buffer.len() as symcrypt_sys::SIZE_T) * 8; // Convert the size from bytes to bits. Caller must remove leading 0 if set.
 
         // Can return MemoryAllocationError
