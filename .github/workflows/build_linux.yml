@@ -21,13 +21,11 @@ jobs:
         - target: x86_64-unknown-linux-gnu
           os: ubuntu-24.04
           runs-on: ubuntu-24.04
-          arch: amd64
           symcrypt_sha256: "c3aa92e01a3c15e33b54ca3d5e49b62076a72d4e84b3b80e2f8f4d6877427269"
           run-tests: true
         - target: aarch64-unknown-linux-gnu
           os: ubuntu-24.04-arm
           runs-on: ubuntu-24.04-arm
-          arch: arm64
           symcrypt_sha256: "001f41199f5f6f58bd3718b2d1f4cf9a8ab2da33edb5ecff7508cc2e3f0723f4"
           run-tests: true
           
@@ -47,9 +45,11 @@ jobs:
       shell: bash
       run: |
         cd "$RUNNER_TEMP"
-        curl --fail --location --silent --show-error --output symcrypt.tar.gz \
-          "https://github.com/microsoft/SymCrypt/releases/download/v103.13.0/symcrypt-linux-generic-${{ matrix.arch }}-release-103.13.0-286762b.tar.gz"
-        echo "${{ matrix.symcrypt_sha256 }}  symcrypt.tar.gz" | sha256sum --check --strict
+        curl --fail --location --silent --show-error \
+          --output symcrypt.tar.gz \
+          "https://github.com/microsoft/SymCrypt/releases/download/v103.13.0/symcrypt-linux-generic-$(dpkg --print-architecture)-release-103.13.0-286762b.tar.gz"
+        echo "${{ matrix.symcrypt_sha256 }}  symcrypt.tar.gz" |
+          sha256sum --check --strict
         mkdir symcrypt
         tar -xzf symcrypt.tar.gz -C symcrypt
         echo "SYMCRYPT_LIB_PATH=$RUNNER_TEMP/symcrypt/lib" >> "$GITHUB_ENV"

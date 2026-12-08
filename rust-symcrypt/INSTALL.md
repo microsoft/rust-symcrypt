@@ -3,9 +3,8 @@
 The `symcrypt` crate dynamically links against the native SymCrypt library on Windows and Linux.
 The native library must be available both while building the Rust application and when running it.
 
-This source tree requires
-[SymCrypt v103.13.0](https://github.com/microsoft/SymCrypt/releases/tag/v103.13.0) or a newer
-minor release of API 103. The
+Version 0.6.0 requires
+[SymCrypt v103.13.0](https://github.com/microsoft/SymCrypt/releases/tag/v103.13.0) or newer. The
 recommended starting point is the matching archive from the official
 [SymCrypt releases page](https://github.com/microsoft/SymCrypt/releases). To build SymCrypt
 yourself, follow the upstream [build instructions](https://github.com/microsoft/SymCrypt/blob/main/BUILD.md).
@@ -100,12 +99,12 @@ sudo apt-get install -y symcrypt
 The package manager installs SymCrypt into the standard linker and runtime-loader paths. Do not set
 `SYMCRYPT_LIB_PATH` or `LD_LIBRARY_PATH` when using this installation method.
 
-If no `symcrypt` package is available, or its version is older than 103.13, use the
+If the package manager reports that no `symcrypt` package is available, use the
 [manual archive installation](#manual-archive-installation) below.
 
 ### Manual archive installation
 
-Download the matching Linux archive from the
+If a package is unavailable, download the matching Linux archive from the
 [SymCrypt releases page](https://github.com/microsoft/SymCrypt/releases). The archive contains
 `libsymcrypt.so*` under `lib/`.
 

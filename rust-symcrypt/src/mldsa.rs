@@ -1,6 +1,8 @@
-//! Pure ML-DSA message signatures (FIPS 204). Pass the original message, not a prehash.
+//! ML-DSA (FIPS 204) functions. For further documentation please refer to symcrypt.h
 //!
-//! ```
+//! # Example
+//!
+//! ```rust
 //! use symcrypt::mldsa::{MlDsaKey, MlDsaParams};
 //!
 //! let params = MlDsaParams::MlDsa65;
@@ -20,7 +22,7 @@ use sys::{
     _SYMCRYPT_MLDSAKEY_FORMAT_SYMCRYPT_MLDSAKEY_FORMAT_PUBLIC_KEY as PUBLIC_KEY,
 };
 
-/// FIPS 204 parameter sets. Store the parameter set alongside exported key bytes.
+/// ML-DSA parameter sets.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MlDsaParams {
     MlDsa44,
@@ -56,7 +58,6 @@ impl MlDsaKey {
         })
     }
 
-    /// Generates a random signing key pair with SymCrypt's default validation.
     pub fn generate_key_pair(params: MlDsaParams) -> Result<Self, SymCryptError> {
         let key = Self::allocate(params)?;
         // SAFETY: The fresh, uniquely owned allocation is freed even if generation fails.
@@ -134,7 +135,7 @@ impl MlDsaKey {
         }
     }
 
-    /// Signs a message with an optional context (empty or at most 255 bytes).
+    /// Signs the original message, not a prehash, with a context of up to 255 bytes.
     /// A public-only key cannot sign.
     pub fn sign(&self, message: &[u8], context: &[u8]) -> Result<Vec<u8>, SymCryptError> {
         let mut len: sys::SIZE_T = 0;
@@ -188,11 +189,6 @@ impl Drop for MlDsaKey {
         unsafe { sys::SymCryptMlDsakeyFree(self.inner.as_ptr()) };
     }
 }
-
-// SAFETY: After construction all operations take a native pointer-to-const key. SymCrypt permits
-// concurrent readers; destruction requires exclusive ownership.
-unsafe impl Send for MlDsaKey {}
-unsafe impl Sync for MlDsaKey {}
 
 #[cfg(test)]
 mod tests {

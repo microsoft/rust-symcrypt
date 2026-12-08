@@ -3,7 +3,8 @@ This crate provides friendly and idiomatic Rust wrappers over [SymCrypt](https:/
 
 This crate has a dependency on `symcrypt-sys`, which utilizes `bindgen` to create Rust/C FFI bindings.
 
-**This source tree requires native SymCrypt 103.13.0 or a newer minor release of API 103.**
+**`symcrypt` version `0.6.0` is based on `SymCrypt v103.13.0`.** You must use `SymCrypt v103.13.0` or newer.
+
 The first crypto operation checks the loaded library's version. If the library rejects the
 required version, initialization panics with an upgrade message.
 A library missing required exports can fail in the OS loader before Rust can issue that message.
@@ -80,10 +81,6 @@ Signatures:
 - Pure ML-DSA (FIPS 204): ML-DSA-44, ML-DSA-65, and ML-DSA-87.
 - Composite ML-DSA: ML-DSA-44 with ECDSA-P256-SHA256, ML-DSA-65 with ECDSA-P256-SHA512 or
   ECDSA-P384-SHA512, and ML-DSA-87 with ECDSA-P384-SHA512.
-
-Both signing APIs accept the original message and a context of up to 255 bytes. Use an empty
-slice for no context. HashML-DSA and signing an externally computed message representative are not
-exposed.
 
 **Note**: `Md5` and `Sha1`, and `PKCS1 Encrypt/Decrypt` are considered weak crypto, and are only added for interop purposes.
 To enable either `Md5` or `Sha1`, or `Pkcs1 Encrypt/Decrypt` pass the `md5` or `sha1` or `pkcs1-encrypt-decrypt` flag into your `Cargo.toml`.
