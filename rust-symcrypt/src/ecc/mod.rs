@@ -57,7 +57,7 @@
 //! ```
 //!
 use crate::NumberFormat;
-use crate::{errors::SymCryptError, symcrypt_init};
+use crate::{errors::SymCryptError, symcrypt_init_ex};
 use std::ptr;
 use std::sync::LazyLock;
 
@@ -173,7 +173,7 @@ impl EcKey {
         curve_type: CurveType,
         ec_key_usage: EcKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init();
+        symcrypt_init_ex();
         let ec_curve = InnerEcCurve::new(curve_type)?;
         unsafe {
             // SAFETY: FFI calls
@@ -214,7 +214,7 @@ impl EcKey {
         public_key: Option<&[u8]>,
         ec_key_usage: EcKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init();
+        symcrypt_init_ex();
         let ec_curve = InnerEcCurve::new(curve_type)?;
         unsafe {
             //SAFETY: FFI calls
@@ -268,7 +268,7 @@ impl EcKey {
         public_key: &[u8],
         ec_key_usage: EcKeyUsage,
     ) -> Result<Self, SymCryptError> {
-        symcrypt_init();
+        symcrypt_init_ex();
         let ec_curve = InnerEcCurve::new(curve_type)?;
         unsafe {
             // SAFETY: FFI calls

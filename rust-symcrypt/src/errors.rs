@@ -113,3 +113,10 @@ impl fmt::Display for SymCryptError {
 }
 
 impl error::Error for SymCryptError {}
+
+pub(crate) fn check_status(status: symcrypt_sys::SYMCRYPT_ERROR) -> Result<(), SymCryptError> {
+    match status {
+        symcrypt_sys::SYMCRYPT_ERROR_SYMCRYPT_NO_ERROR => Ok(()),
+        err => Err(err.into()),
+    }
+}

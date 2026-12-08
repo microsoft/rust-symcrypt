@@ -17,7 +17,7 @@
 //! ```
 //!
 use crate::errors::SymCryptError;
-use crate::symcrypt_init;
+use crate::symcrypt_init_ex;
 use symcrypt_sys;
 
 use core::ffi::c_void;
@@ -100,7 +100,7 @@ impl AesExpandedKey {
 /// Shared key-expansion helper. Used by (e.g. AES-KW, AES-KWP) so that the SymCrypt
 /// `SymCryptAesExpandKey` call lives in one place.
 pub(crate) fn expand_aes_key(key: &[u8]) -> Result<Pin<Box<AesInnerKey>>, SymCryptError> {
-    symcrypt_init();
+    symcrypt_init_ex();
     let mut expanded_key = AesInnerKey::new();
     unsafe {
         // SAFETY: FFI call. Returns WrongKeySize for non-AES key lengths.

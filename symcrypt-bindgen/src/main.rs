@@ -56,7 +56,7 @@ fn main() {
         // ALLOWLIST
 
         // INIT FUNCTIONS
-        .allowlist_function("SymCryptModuleInit")
+        .allowlist_function("^SymCryptModuleInit(?:Ex)?$")
         .allowlist_var("^(SYMCRYPT_CODE_VERSION.*)$")
         // HASH FUNCTIONS
         .allowlist_function("^SymCrypt(?:Sha3_(?:256|384|512)|Sha(?:256|384|512|1)|Md5)(?:Init|Append|Result|StateCopy)?$")
@@ -110,6 +110,8 @@ fn main() {
         // ML-KEM FUNCTIONS
         .allowlist_function("^SymCryptMlKem(?:key(?:Allocate|Free|Generate|SetValue|GetValue)|Encapsulate|Decapsulate|SizeofKeyFormatFromParams|SizeofCiphertextFromParams|Selftest)$")
         .allowlist_type("^SYMCRYPT_MLKEM(?:KEY_FORMAT|_PARAMS)$")
+        // Pure and Composite ML-DSA (message signing and verification).
+        .allowlist_function("^SymCrypt(?:Composite)?MlDsa(?:key(?:Allocate|Free|Generate|SetValue|GetValue)|Sign|Verify|SizeofKeyFormatFromParams|SizeofSignatureFromParams)$")
         // OID LISTS
         .allowlist_var("^SymCrypt(Sha(1|256|384|512|3_(256|384|512))|Md5)OidList$")
         // UTILITY FUNCTIONS

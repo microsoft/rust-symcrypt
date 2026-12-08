@@ -20,13 +20,13 @@ jobs:
         include:
         - target: x86_64-pc-windows-msvc
           os: windows-latest
-          symcrypt: "https://github.com/microsoft/SymCrypt/releases/download/v103.8.0/symcrypt-windows-amd64-release-103.8.0-53be637d.zip"
-          symcrypt_sha256: "9f57ea2118e8441bef1b6070952ae08f43d0209648009af588143334c7cf58c2"
+          symcrypt: "https://github.com/microsoft/SymCrypt/releases/download/v103.13.0/symcrypt-windows-amd64-release-103.13.0-286762b7.zip"
+          symcrypt_sha256: "90ea7631331d23a43e0abc7f7af89b44bda67cfa183a70a8b76d988d9d3036b8"
           run-tests: true
         - target: aarch64-pc-windows-msvc
           os: windows-11-arm
-          symcrypt: "https://github.com/microsoft/SymCrypt/releases/download/v103.8.0/symcrypt-windows-arm64-release-103.8.0-53be637d.zip"
-          symcrypt_sha256: "c58bfb0438082422b21290b831e9647dc4faeb2cc8cfb067c6df84b850bcbf11"
+          symcrypt: "https://github.com/microsoft/SymCrypt/releases/download/v103.13.0/symcrypt-windows-arm64-release-103.13.0-286762b7.zip"
+          symcrypt_sha256: "57e0f769c9d9effdba98010997e470de90914eb81e1a99881e0fc7f61d31f5c0"
           run-tests: true
 
     runs-on: ${{ matrix.os }}
@@ -45,7 +45,7 @@ jobs:
       shell: pwsh
       run: rustup target add ${{ matrix.target }}
 
-    - name: Download SymCrypt v103.8.0
+    - name: Download SymCrypt v103.13.0
       shell: pwsh
       run: |
         Invoke-WebRequest -Uri "${{ matrix.symcrypt }}" -OutFile symcrypt.zip

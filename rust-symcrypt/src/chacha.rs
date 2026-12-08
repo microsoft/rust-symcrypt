@@ -75,7 +75,7 @@
 //! }
 //!
 use crate::errors::SymCryptError;
-use crate::symcrypt_init;
+use crate::symcrypt_init_ex;
 use symcrypt_sys;
 
 /// Stateless call to encrypt using ChaChaPoly1305.
@@ -102,7 +102,7 @@ pub fn chacha20_poly1305_encrypt_in_place(
     buffer: &mut [u8],
     tag: &mut [u8; 16], // ChaCha tag must be 16 bytes
 ) -> Result<(), SymCryptError> {
-    symcrypt_init();
+    symcrypt_init_ex();
     unsafe {
         // SAFETY: FFI calls
         match symcrypt_sys::SymCryptChaCha20Poly1305Encrypt(
@@ -148,7 +148,7 @@ pub fn chacha20_poly1305_decrypt_in_place(
     buffer: &mut [u8],
     tag: &[u8; 16], // ChaCha tag must be 16 bytes
 ) -> Result<(), SymCryptError> {
-    symcrypt_init();
+    symcrypt_init_ex();
     unsafe {
         // SAFETY: FFI calls
         match symcrypt_sys::SymCryptChaCha20Poly1305Decrypt(

@@ -41,7 +41,7 @@
 //!
 use crate::errors::SymCryptError;
 use crate::hmac::HmacAlgorithm;
-use crate::symcrypt_init;
+use crate::symcrypt_init_ex;
 use symcrypt_sys;
 
 /// `sp800_108_counter_mode()` derives a key using the NIST SP800-108 Counter Mode KDF and returns
@@ -64,7 +64,7 @@ pub fn sp800_108_counter_mode(
     context: &[u8],
     output_key_size: usize,
 ) -> Result<Vec<u8>, SymCryptError> {
-    symcrypt_init();
+    symcrypt_init_ex();
     if output_key_size == 0 || output_key_size > (u32::MAX / 8) as usize {
         return Err(SymCryptError::InvalidArgument);
     }

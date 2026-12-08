@@ -40,6 +40,7 @@
 //!
 use crate::errors::SymCryptError;
 use crate::hmac::HmacAlgorithm;
+use crate::symcrypt_init_ex;
 use symcrypt_sys;
 
 const HKDF_MAX_OUTPUT_BLOCKS: usize = 255;
@@ -68,6 +69,7 @@ pub fn hkdf(
     if output_key_size > HKDF_MAX_OUTPUT_BLOCKS * hmac_algorithm.get_result_size() {
         return Err(SymCryptError::WrongDataSize);
     }
+    symcrypt_init_ex();
     let mut hmac_res = vec![0u8; output_key_size];
     unsafe {
         // UNSAFE: FFI calls
