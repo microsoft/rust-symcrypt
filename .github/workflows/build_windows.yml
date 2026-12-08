@@ -54,9 +54,12 @@ jobs:
           throw "SymCrypt archive checksum mismatch: expected ${{ matrix.symcrypt_sha256 }}, got $actualHash"
         }
         Expand-Archive -Path symcrypt.zip -DestinationPath symcrypt
-        "$env:GITHUB_WORKSPACE\symcrypt\dll" >> $env:GITHUB_PATH
         "SYMCRYPT_LIB_PATH=$env:GITHUB_WORKSPACE\symcrypt\dll" >> $env:GITHUB_ENV
-        "PATH=$env:GITHUB_WORKSPACE\symcrypt\dll;$env:PATH" >> $env:GITHUB_ENV
+        # Windows searches System32 before PATH. An older symcrypt.dll there can cause
+        # STATUS_ENTRYPOINT_NOT_FOUND (0xc0000139) before any Rust test starts.
+        # Run each test executable beside the verified DLL instead of modifying System32.
+        $target = $env:CARGO_BUILD_TARGET.Replace('-', '_').ToUpperInvariant()
+        "CARGO_TARGET_${target}_RUNNER=pwsh -NoProfile -File $env:GITHUB_WORKSPACE\scripts\run-windows-test.ps1" >> $env:GITHUB_ENV
 
     - name: Debug build
       run: cargo build --locked --verbose --target ${{ matrix.target }}
