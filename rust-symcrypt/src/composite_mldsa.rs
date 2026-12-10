@@ -16,36 +16,30 @@
 use crate::errors::{check_status, SymCryptError};
 use crate::symcrypt_init;
 use std::ptr::NonNull;
-use symcrypt_sys as sys;
-use sys::{
+use symcrypt_sys::{
+    self as sc,
     _SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT_SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT_PRIVATE_KEY as PRIVATE_KEY,
     _SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT_SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT_PUBLIC_KEY as PUBLIC_KEY,
 };
 
 /// Composite ML-DSA parameter sets.
+#[repr(u32)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(
+    target_os = "linux",
+    expect(clippy::unnecessary_cast, reason = "The Windows bindings use i32.")
+)]
 pub enum CompositeMlDsaParams {
-    MlDsa44EcdsaP256Sha256,
-    MlDsa65EcdsaP256Sha512,
-    MlDsa65EcdsaP384Sha512,
-    MlDsa87EcdsaP384Sha512,
-}
-
-impl CompositeMlDsaParams {
-    fn native(self) -> sys::SYMCRYPT_COMPOSITE_MLDSA_PARAMS {
-        match self {
-            Self::MlDsa44EcdsaP256Sha256 => sys::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA44_ECDSA_P256_SHA256,
-            Self::MlDsa65EcdsaP256Sha512 => sys::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA65_ECDSA_P256_SHA512,
-            Self::MlDsa65EcdsaP384Sha512 => sys::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA65_ECDSA_P384_SHA512,
-            Self::MlDsa87EcdsaP384Sha512 => sys::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA87_ECDSA_P384_SHA512,
-        }
-    }
+    MlDsa44EcdsaP256Sha256 = sc::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA44_ECDSA_P256_SHA256 as u32,
+    MlDsa65EcdsaP256Sha512 = sc::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA65_ECDSA_P256_SHA512 as u32,
+    MlDsa65EcdsaP384Sha512 = sc::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA65_ECDSA_P384_SHA512 as u32,
+    MlDsa87EcdsaP384Sha512 = sc::_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_SYMCRYPT_COMPOSITE_MLDSA_PARAMS_MLDSA87_ECDSA_P384_SHA512 as u32,
 }
 
 /// An ML-DSA and ECDSA key pair or a public verification key.
 #[derive(Debug)]
 pub struct CompositeMlDsaKey {
-    inner: NonNull<sys::SYMCRYPT_COMPOSITE_MLDSAKEY>,
+    inner: NonNull<sc::SYMCRYPT_COMPOSITE_MLDSAKEY>,
     params: CompositeMlDsaParams,
 }
 
@@ -53,7 +47,9 @@ impl CompositeMlDsaKey {
     fn allocate(params: CompositeMlDsaParams) -> Result<Self, SymCryptError> {
         symcrypt_init();
         // SAFETY: SymCrypt is initialized and `params` is one of its four supported combinations.
-        let inner = unsafe { sys::SymCryptCompositeMlDsakeyAllocate(params.native()) };
+        let inner = unsafe {
+            sc::SymCryptCompositeMlDsakeyAllocate(params as sc::SYMCRYPT_COMPOSITE_MLDSA_PARAMS)
+        };
         Ok(Self {
             inner: NonNull::new(inner).ok_or(SymCryptError::MemoryAllocationFailure)?,
             params,
@@ -64,7 +60,7 @@ impl CompositeMlDsaKey {
     pub fn generate_key_pair(params: CompositeMlDsaParams) -> Result<Self, SymCryptError> {
         let key = Self::allocate(params)?;
         // SAFETY: The fresh allocation is exclusively owned and freed if generation fails.
-        check_status(unsafe { sys::SymCryptCompositeMlDsakeyGenerate(key.inner.as_ptr(), 0) })?;
+        check_status(unsafe { sc::SymCryptCompositeMlDsakeyGenerate(key.inner.as_ptr(), 0) })?;
         Ok(key)
     }
 
@@ -87,14 +83,14 @@ impl CompositeMlDsaKey {
     fn import(
         params: CompositeMlDsaParams,
         bytes: &[u8],
-        format: sys::SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT,
+        format: sc::SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT,
     ) -> Result<Self, SymCryptError> {
         let key = Self::allocate(params)?;
         // SAFETY: The fresh key is uniquely owned. SymCrypt validates the slice's actual length.
         check_status(unsafe {
-            sys::SymCryptCompositeMlDsakeySetValue(
+            sc::SymCryptCompositeMlDsakeySetValue(
                 bytes.as_ptr(),
-                bytes.len() as sys::SIZE_T,
+                bytes.len() as sc::SIZE_T,
                 format,
                 0,
                 key.inner.as_ptr(),
@@ -115,18 +111,18 @@ impl CompositeMlDsaKey {
 
     fn export(
         &self,
-        format: sys::SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT,
+        format: sc::SYMCRYPT_COMPOSITE_MLDSAKEY_FORMAT,
     ) -> Result<Vec<u8>, SymCryptError> {
-        let mut len: sys::SIZE_T = 0;
+        let mut len: sc::SIZE_T = 0;
         // SAFETY: `len` is writable; the live key and output buffer match the queried format.
         unsafe {
-            check_status(sys::SymCryptCompositeMlDsaSizeofKeyFormatFromParams(
-                self.params.native(),
+            check_status(sc::SymCryptCompositeMlDsaSizeofKeyFormatFromParams(
+                self.params as sc::SYMCRYPT_COMPOSITE_MLDSA_PARAMS,
                 format,
                 &mut len,
             ))?;
             let mut bytes = vec![0; len as usize];
-            check_status(sys::SymCryptCompositeMlDsakeyGetValue(
+            check_status(sc::SymCryptCompositeMlDsakeyGetValue(
                 self.inner.as_ptr(),
                 bytes.as_mut_ptr(),
                 len,
@@ -140,22 +136,22 @@ impl CompositeMlDsaKey {
     /// Signs the original message with an optional context of at most 255 bytes. The signature
     /// length varies with the encoded ECDSA component. A public-only key cannot sign.
     pub fn sign(&self, message: &[u8], context: &[u8]) -> Result<Vec<u8>, SymCryptError> {
-        let mut max_len: sys::SIZE_T = 0;
-        let mut written: sys::SIZE_T = 0;
+        let mut max_len: sc::SIZE_T = 0;
+        let mut written: sc::SIZE_T = 0;
         // SAFETY: The inputs are live slices, the buffer has the native maximum signature size,
         // and `written` receives the actual number of bytes produced.
         unsafe {
-            check_status(sys::SymCryptCompositeMlDsaSizeofSignatureFromParams(
-                self.params.native(),
+            check_status(sc::SymCryptCompositeMlDsaSizeofSignatureFromParams(
+                self.params as sc::SYMCRYPT_COMPOSITE_MLDSA_PARAMS,
                 &mut max_len,
             ))?;
             let mut signature = vec![0; max_len as usize];
-            check_status(sys::SymCryptCompositeMlDsaSign(
+            check_status(sc::SymCryptCompositeMlDsaSign(
                 self.inner.as_ptr(),
                 message.as_ptr(),
-                message.len() as sys::SIZE_T,
+                message.len() as sc::SIZE_T,
                 context.as_ptr(),
-                context.len() as sys::SIZE_T,
+                context.len() as sc::SIZE_T,
                 0,
                 signature.as_mut_ptr(),
                 max_len,
@@ -178,14 +174,14 @@ impl CompositeMlDsaKey {
     ) -> Result<(), SymCryptError> {
         // SAFETY: The live key and the three slices are only read, with their actual lengths.
         check_status(unsafe {
-            sys::SymCryptCompositeMlDsaVerify(
+            sc::SymCryptCompositeMlDsaVerify(
                 self.inner.as_ptr(),
                 message.as_ptr(),
-                message.len() as sys::SIZE_T,
+                message.len() as sc::SIZE_T,
                 context.as_ptr(),
-                context.len() as sys::SIZE_T,
+                context.len() as sc::SIZE_T,
                 signature.as_ptr(),
-                signature.len() as sys::SIZE_T,
+                signature.len() as sc::SIZE_T,
                 0,
             )
         })
@@ -195,7 +191,7 @@ impl CompositeMlDsaKey {
 impl Drop for CompositeMlDsaKey {
     fn drop(&mut self) {
         // SAFETY: Each successful native allocation has exactly one owner.
-        unsafe { sys::SymCryptCompositeMlDsakeyFree(self.inner.as_ptr()) };
+        unsafe { sc::SymCryptCompositeMlDsakeyFree(self.inner.as_ptr()) };
     }
 }
 

@@ -15,35 +15,29 @@
 use crate::errors::{check_status, SymCryptError};
 use crate::symcrypt_init;
 use std::ptr::NonNull;
-use symcrypt_sys as sys;
-use sys::{
-    _SYMCRYPT_MLDSAKEY_FORMAT_SYMCRYPT_MLDSAKEY_FORMAT_PRIVATE_KEY as PRIVATE_KEY,
+use symcrypt_sys::{
+    self as sc, _SYMCRYPT_MLDSAKEY_FORMAT_SYMCRYPT_MLDSAKEY_FORMAT_PRIVATE_KEY as PRIVATE_KEY,
     _SYMCRYPT_MLDSAKEY_FORMAT_SYMCRYPT_MLDSAKEY_FORMAT_PRIVATE_SEED as PRIVATE_SEED,
     _SYMCRYPT_MLDSAKEY_FORMAT_SYMCRYPT_MLDSAKEY_FORMAT_PUBLIC_KEY as PUBLIC_KEY,
 };
 
 /// ML-DSA parameter sets.
+#[repr(u32)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[cfg_attr(
+    target_os = "linux",
+    expect(clippy::unnecessary_cast, reason = "The Windows bindings use i32.")
+)]
 pub enum MlDsaParams {
-    MlDsa44,
-    MlDsa65,
-    MlDsa87,
-}
-
-impl MlDsaParams {
-    fn native(self) -> sys::SYMCRYPT_MLDSA_PARAMS {
-        match self {
-            Self::MlDsa44 => sys::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA44,
-            Self::MlDsa65 => sys::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA65,
-            Self::MlDsa87 => sys::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA87,
-        }
-    }
+    MlDsa44 = sc::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA44 as u32,
+    MlDsa65 = sc::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA65 as u32,
+    MlDsa87 = sc::_SYMCRYPT_MLDSA_PARAMS_SYMCRYPT_MLDSA_PARAMS_MLDSA87 as u32,
 }
 
 /// An owned ML-DSA key pair or a public verification key.
 #[derive(Debug)]
 pub struct MlDsaKey {
-    inner: NonNull<sys::SYMCRYPT_MLDSAKEY>,
+    inner: NonNull<sc::SYMCRYPT_MLDSAKEY>,
     params: MlDsaParams,
 }
 
@@ -51,7 +45,7 @@ impl MlDsaKey {
     fn allocate(params: MlDsaParams) -> Result<Self, SymCryptError> {
         symcrypt_init();
         // SAFETY: SymCrypt is initialized and `params` is a supported parameter set.
-        let inner = unsafe { sys::SymCryptMlDsakeyAllocate(params.native()) };
+        let inner = unsafe { sc::SymCryptMlDsakeyAllocate(params as sc::SYMCRYPT_MLDSA_PARAMS) };
         Ok(Self {
             inner: NonNull::new(inner).ok_or(SymCryptError::MemoryAllocationFailure)?,
             params,
@@ -61,7 +55,7 @@ impl MlDsaKey {
     pub fn generate_key_pair(params: MlDsaParams) -> Result<Self, SymCryptError> {
         let key = Self::allocate(params)?;
         // SAFETY: The fresh, uniquely owned allocation is freed even if generation fails.
-        check_status(unsafe { sys::SymCryptMlDsakeyGenerate(key.inner.as_ptr(), 0) })?;
+        check_status(unsafe { sc::SymCryptMlDsakeyGenerate(key.inner.as_ptr(), 0) })?;
         Ok(key)
     }
 
@@ -83,14 +77,14 @@ impl MlDsaKey {
     fn import(
         params: MlDsaParams,
         bytes: &[u8],
-        format: sys::SYMCRYPT_MLDSAKEY_FORMAT,
+        format: sc::SYMCRYPT_MLDSAKEY_FORMAT,
     ) -> Result<Self, SymCryptError> {
         let key = Self::allocate(params)?;
         // SAFETY: The fresh key is uniquely owned. SymCrypt validates the slice's actual length.
         check_status(unsafe {
-            sys::SymCryptMlDsakeySetValue(
+            sc::SymCryptMlDsakeySetValue(
                 bytes.as_ptr(),
-                bytes.len() as sys::SIZE_T,
+                bytes.len() as sc::SIZE_T,
                 format,
                 0,
                 key.inner.as_ptr(),
@@ -114,17 +108,17 @@ impl MlDsaKey {
         self.export(PUBLIC_KEY)
     }
 
-    fn export(&self, format: sys::SYMCRYPT_MLDSAKEY_FORMAT) -> Result<Vec<u8>, SymCryptError> {
-        let mut len: sys::SIZE_T = 0;
+    fn export(&self, format: sc::SYMCRYPT_MLDSAKEY_FORMAT) -> Result<Vec<u8>, SymCryptError> {
+        let mut len: sc::SIZE_T = 0;
         // SAFETY: `len` is writable; the live key and output buffer match the queried format.
         unsafe {
-            check_status(sys::SymCryptMlDsaSizeofKeyFormatFromParams(
-                self.params.native(),
+            check_status(sc::SymCryptMlDsaSizeofKeyFormatFromParams(
+                self.params as sc::SYMCRYPT_MLDSA_PARAMS,
                 format,
                 &mut len,
             ))?;
             let mut bytes = vec![0; len as usize];
-            check_status(sys::SymCryptMlDsakeyGetValue(
+            check_status(sc::SymCryptMlDsakeyGetValue(
                 self.inner.as_ptr(),
                 bytes.as_mut_ptr(),
                 len,
@@ -138,20 +132,20 @@ impl MlDsaKey {
     /// Signs the original message, not a prehash, with a context of up to 255 bytes.
     /// A public-only key cannot sign.
     pub fn sign(&self, message: &[u8], context: &[u8]) -> Result<Vec<u8>, SymCryptError> {
-        let mut len: sys::SIZE_T = 0;
+        let mut len: sc::SIZE_T = 0;
         // SAFETY: The inputs are live slices and the signature buffer has the native required size.
         unsafe {
-            check_status(sys::SymCryptMlDsaSizeofSignatureFromParams(
-                self.params.native(),
+            check_status(sc::SymCryptMlDsaSizeofSignatureFromParams(
+                self.params as sc::SYMCRYPT_MLDSA_PARAMS,
                 &mut len,
             ))?;
             let mut signature = vec![0; len as usize];
-            check_status(sys::SymCryptMlDsaSign(
+            check_status(sc::SymCryptMlDsaSign(
                 self.inner.as_ptr(),
                 message.as_ptr(),
-                message.len() as sys::SIZE_T,
+                message.len() as sc::SIZE_T,
                 context.as_ptr(),
-                context.len() as sys::SIZE_T,
+                context.len() as sc::SIZE_T,
                 0,
                 signature.as_mut_ptr(),
                 len,
@@ -169,14 +163,14 @@ impl MlDsaKey {
     ) -> Result<(), SymCryptError> {
         // SAFETY: The live key and the three slices are only read, with their actual lengths.
         check_status(unsafe {
-            sys::SymCryptMlDsaVerify(
+            sc::SymCryptMlDsaVerify(
                 self.inner.as_ptr(),
                 message.as_ptr(),
-                message.len() as sys::SIZE_T,
+                message.len() as sc::SIZE_T,
                 context.as_ptr(),
-                context.len() as sys::SIZE_T,
+                context.len() as sc::SIZE_T,
                 signature.as_ptr(),
-                signature.len() as sys::SIZE_T,
+                signature.len() as sc::SIZE_T,
                 0,
             )
         })
@@ -186,7 +180,7 @@ impl MlDsaKey {
 impl Drop for MlDsaKey {
     fn drop(&mut self) {
         // SAFETY: Each successful native allocation has exactly one owner.
-        unsafe { sys::SymCryptMlDsakeyFree(self.inner.as_ptr()) };
+        unsafe { sc::SymCryptMlDsakeyFree(self.inner.as_ptr()) };
     }
 }
 
