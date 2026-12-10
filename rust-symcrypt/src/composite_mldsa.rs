@@ -195,6 +195,10 @@ impl Drop for CompositeMlDsaKey {
     }
 }
 
+// The wrapper owns the native key from construction until drop.
+unsafe impl Send for CompositeMlDsaKey {}
+unsafe impl Sync for CompositeMlDsaKey {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

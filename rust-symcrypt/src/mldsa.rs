@@ -184,6 +184,9 @@ impl Drop for MlDsaKey {
     }
 }
 
+unsafe impl Send for MlDsaKey {}
+unsafe impl Sync for MlDsaKey {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
