@@ -284,6 +284,7 @@ pub fn validate_gcm_parameters(
     data: &[u8],
     tag: &[u8],
 ) -> Result<(), SymCryptError> {
+    symcrypt_init();
     unsafe {
         // SAFETY: FFI calls
         match symcrypt_sys::SymCryptGcmValidateParameters(

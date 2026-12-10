@@ -21,10 +21,12 @@ jobs:
         - target: x86_64-unknown-linux-gnu
           os: ubuntu-24.04
           runs-on: ubuntu-24.04
+          symcrypt_sha256: "c3aa92e01a3c15e33b54ca3d5e49b62076a72d4e84b3b80e2f8f4d6877427269"
           run-tests: true
         - target: aarch64-unknown-linux-gnu
           os: ubuntu-24.04-arm
           runs-on: ubuntu-24.04-arm
+          symcrypt_sha256: "001f41199f5f6f58bd3718b2d1f4cf9a8ab2da33edb5ecff7508cc2e3f0723f4"
           run-tests: true
           
     runs-on: ${{ matrix.os }}
@@ -39,18 +41,19 @@ jobs:
 
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-    # Download SymCrypt via PMC
-    - name: Install SymCrypt via PMC
+    - name: Download SymCrypt v103.13.0
       shell: bash
       run: |
+        cd "$RUNNER_TEMP"
         curl --fail --location --silent --show-error \
-          --output packages-microsoft-prod.deb \
-          https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
-        echo "c13f01ac7c3001b51a9281d40dde666db5e037e05512840c319832f7852bfec4  packages-microsoft-prod.deb" |
+          --output symcrypt.tar.gz \
+          "https://github.com/microsoft/SymCrypt/releases/download/v103.13.0/symcrypt-linux-generic-$(dpkg --print-architecture)-release-103.13.0-286762b.tar.gz"
+        echo "${{ matrix.symcrypt_sha256 }}  symcrypt.tar.gz" |
           sha256sum --check --strict
-        sudo dpkg -i packages-microsoft-prod.deb
-        sudo apt-get update
-        sudo apt-get install -y symcrypt
+        mkdir symcrypt
+        tar -xzf symcrypt.tar.gz -C symcrypt
+        echo "SYMCRYPT_LIB_PATH=$RUNNER_TEMP/symcrypt/lib" >> "$GITHUB_ENV"
+        echo "LD_LIBRARY_PATH=$RUNNER_TEMP/symcrypt/lib" >> "$GITHUB_ENV"
     
     - name: Install target
       shell: pwsh

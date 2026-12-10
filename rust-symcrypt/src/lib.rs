@@ -1,30 +1,37 @@
 #![doc = include_str!("../README.md")]
-use std::sync::Once;
+use std::sync::OnceLock;
 
 pub mod chacha;
 pub mod cipher;
+pub mod composite_mldsa;
 pub mod ecc;
 pub mod errors;
 pub mod gcm;
 pub mod hash;
 pub mod hkdf;
 pub mod hmac;
+pub mod mldsa;
 pub mod mlkem;
 pub mod rsa;
 pub mod sp800_108;
 
-// symcrypt_init must be called before any other API can be called. All subsequent calls to symcrypt_init will be no-ops
+// Check the native module version once, before using any crypto API.
 fn symcrypt_init() {
-    // Subsequent calls to `symcrypt_init()` after the first will not be invoked per .call_once docs https://doc.rust-lang.org/std/sync/struct.Once.html
-    static INIT: Once = Once::new();
-    unsafe {
-        // SAFETY: FFI calls, blocking from being run again.
-        INIT.call_once(|| {
-            symcrypt_sys::SymCryptModuleInit(
-                symcrypt_sys::SYMCRYPT_CODE_VERSION_API,
-                symcrypt_sys::SYMCRYPT_CODE_VERSION_MINOR,
-            )
-        });
+    static INIT: OnceLock<symcrypt_sys::SYMCRYPT_ERROR> = OnceLock::new();
+    require_module_version(
+        &INIT,
+        symcrypt_sys::SYMCRYPT_CODE_VERSION_API,
+        symcrypt_sys::SYMCRYPT_CODE_VERSION_MINOR,
+    );
+}
+
+fn require_module_version(init: &OnceLock<symcrypt_sys::SYMCRYPT_ERROR>, api: u32, minor: u32) {
+    let status = *init.get_or_init(|| {
+        // SAFETY: The native version check itself requires no prior initialization.
+        unsafe { symcrypt_sys::SymCryptModuleInitEx(api, minor) }
+    });
+    if status != symcrypt_sys::SYMCRYPT_ERROR_SYMCRYPT_NO_ERROR {
+        panic!("Incompatible SymCrypt runtime: install SymCrypt {api}.{minor} or a newer minor release of API {api}, and ensure the loader uses it.");
     }
 }
 
@@ -66,6 +73,20 @@ impl NumberFormat {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    #[should_panic(expected = "Incompatible SymCrypt runtime: install SymCrypt 103.4294967295")]
+    fn wrong_version_is_cached_before_panicking() {
+        let init = OnceLock::new();
+        let check =
+            || require_module_version(&init, symcrypt_sys::SYMCRYPT_CODE_VERSION_API, u32::MAX);
+        assert!(std::panic::catch_unwind(check).is_err());
+        assert_eq!(
+            init.get(),
+            Some(&symcrypt_sys::SYMCRYPT_ERROR_SYMCRYPT_INVALID_ARGUMENT)
+        );
+        check();
+    }
 
     #[test]
     fn test_symcrypt_random() {
