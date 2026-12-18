@@ -22,11 +22,13 @@ jobs:
           os: ubuntu-24.04
           runs-on: ubuntu-24.04
           symcrypt_sha256: "c3aa92e01a3c15e33b54ca3d5e49b62076a72d4e84b3b80e2f8f4d6877427269"
+          symcrypt_103_8_sha256: "cd6dbce1c964805192bf2bd7e3b8ef3deb894d3072cecdf904fb4fb3fd078b72"
           run-tests: true
         - target: aarch64-unknown-linux-gnu
           os: ubuntu-24.04-arm
           runs-on: ubuntu-24.04-arm
           symcrypt_sha256: "001f41199f5f6f58bd3718b2d1f4cf9a8ab2da33edb5ecff7508cc2e3f0723f4"
+          symcrypt_103_8_sha256: "4c23c92dd1d3de4bb32edd957ba2e7e4d96c58914848c700340e7b4938195011"
           run-tests: true
           
     runs-on: ${{ matrix.os }}
@@ -72,3 +74,17 @@ jobs:
     - name: Run tests (Release)
       if: matrix.run-tests
       run: cargo test --release --locked --verbose --all-features --target ${{ matrix.target }}
+
+    - name: Test without default features on SymCrypt 103.8
+      if: matrix.run-tests
+      shell: bash
+      run: |
+        archive="$RUNNER_TEMP/symcrypt-103.8.tar.gz"
+        curl --fail --location --silent --show-error --output "$archive" \
+          "https://github.com/microsoft/SymCrypt/releases/download/v103.8.0/symcrypt-linux-generic-$(dpkg --print-architecture)-release-103.8.0-53be637.tar.gz"
+        echo "${{ matrix.symcrypt_103_8_sha256 }}  $archive" | sha256sum --check --strict
+        mkdir "$RUNNER_TEMP/symcrypt-103.8"
+        tar -xzf "$archive" -C "$RUNNER_TEMP/symcrypt-103.8"
+        export SYMCRYPT_LIB_PATH="$RUNNER_TEMP/symcrypt-103.8/lib"
+        export LD_LIBRARY_PATH="$SYMCRYPT_LIB_PATH"
+        cargo test --locked -p symcrypt --no-default-features --features "$FEATURES_TO_TEST" --target ${{ matrix.target }}

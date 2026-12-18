@@ -3,11 +3,24 @@ This crate provides friendly and idiomatic Rust wrappers over [SymCrypt](https:/
 
 This crate has a dependency on `symcrypt-sys`, which utilizes `bindgen` to create Rust/C FFI bindings.
 
-**`symcrypt` version `0.6.0` is based on `SymCrypt v103.13.0`.** You must use `SymCrypt v103.13.0` or newer.
+The default `symcrypt-103-13` feature requires native SymCrypt 103.13 or a newer
+103.x release. It enables composite ML-DSA and checks the runtime version with
+`SymCryptModuleInitEx`. A version mismatch causes a Rust panic. A missing export
+can cause the loader to fail before that check.
 
-The first crypto operation checks the loaded library's version. If the library rejects the
-required version, initialization panics with an upgrade message.
-A library missing required exports can fail in the OS loader before Rust can issue that message.
+For SymCrypt 103.8, as shipped on Azure Linux 3, disable default features.
+Use a revision that includes `symcrypt-103-13`; the published 0.6.0 crate
+requires 103.13 even with default features disabled.
+
+```toml
+[dependencies]
+symcrypt = { path = "path/to/rust-symcrypt/rust-symcrypt", default-features = false }
+```
+
+This configuration retains ML-KEM and pure ML-DSA. It calls `SymCryptModuleInit`
+on first use. The native library terminates the process if it does not support
+API 103, minor version 8. Cargo combines features across dependencies, so every
+dependency on `symcrypt` must leave `symcrypt-103-13` disabled.
 
 To view a detailed list of changes please see the [releases page](https://github.com/microsoft/rust-symcrypt/releases/).
 
@@ -79,7 +92,7 @@ ML-KEM:
 
 Signatures:
 - Pure ML-DSA (FIPS 204): ML-DSA-44, ML-DSA-65, and ML-DSA-87.
-- Composite ML-DSA: ML-DSA-44 with ECDSA-P256-SHA256, ML-DSA-65 with ECDSA-P256-SHA512 or
+- Composite ML-DSA (`symcrypt-103-13`): ML-DSA-44 with ECDSA-P256-SHA256, ML-DSA-65 with ECDSA-P256-SHA512 or
   ECDSA-P384-SHA512, and ML-DSA-87 with ECDSA-P384-SHA512.
 
 **Note**: `Md5` and `Sha1`, and `PKCS1 Encrypt/Decrypt` are considered weak crypto, and are only added for interop purposes.
