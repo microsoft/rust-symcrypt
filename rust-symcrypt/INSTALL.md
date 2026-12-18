@@ -3,9 +3,12 @@
 The `symcrypt` crate dynamically links against the native SymCrypt library on Windows and Linux.
 The native library must be available both while building the Rust application and when running it.
 
-Version 0.6.0 requires
-[SymCrypt v103.13.0](https://github.com/microsoft/SymCrypt/releases/tag/v103.13.0) or newer. The
-recommended starting point is the matching archive from the official
+The default features require
+[SymCrypt v103.13.0](https://github.com/microsoft/SymCrypt/releases/tag/v103.13.0)
+or a newer 103.x release. For SymCrypt 103.8, [disable the default features](README.md)
+and run `cargo test --locked -p symcrypt --no-default-features`.
+
+The recommended starting point is the matching archive from the official
 [SymCrypt releases page](https://github.com/microsoft/SymCrypt/releases). To build SymCrypt
 yourself, follow the upstream [build instructions](https://github.com/microsoft/SymCrypt/blob/main/BUILD.md).
 

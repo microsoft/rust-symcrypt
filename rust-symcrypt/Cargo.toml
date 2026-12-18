@@ -17,7 +17,8 @@ symcrypt-sys = { workspace = true }
 libc = { workspace = true }
 
 [features]
-default = []
+default = ["symcrypt-103-13"]
+symcrypt-103-13 = []
 md5 = []
 sha1 = []
 pkcs1-encrypt-decrypt = []
