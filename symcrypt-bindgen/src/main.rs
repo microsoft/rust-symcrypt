@@ -7,6 +7,7 @@ const SUPPORTED_TARGETS: &[&str] = &[
     "aarch64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu",
     "aarch64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
 ];
 
 fn main() {

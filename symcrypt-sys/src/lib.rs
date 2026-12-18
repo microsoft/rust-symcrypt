@@ -16,6 +16,9 @@ extern crate libc;
 // Linux:
 // linux amd64 x86_64-unknown-linux-gnu
 // linux arm64 aarch64-unknown-linux-gnu
+
+// macOS:
+// macos arm64 aarch64-apple-darwin
 mod bindings;
 
 pub use bindings::*;
